@@ -1,0 +1,12 @@
+FoamFile { version 2.0; format ascii; class volScalarField; object omega; }
+dimensions      [0 0 -1 0 0 0 0];
+internalField   uniform 1.0;
+boundaryField
+{
+    front { type wedge; }
+    back  { type wedge; }
+    // omegaWallFunction blends the viscous and log layers, so it is valid at
+    // y+ < 1 as well as above 30
+    top { type inletOutlet; inletValue $internalField; value $internalField; }
+    cryogen_to_solid { type omegaWallFunction; value $internalField; }
+}

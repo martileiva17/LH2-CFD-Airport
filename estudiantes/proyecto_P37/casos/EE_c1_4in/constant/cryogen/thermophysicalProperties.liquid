@@ -1,0 +1,56 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  v2212                                 |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      thermophysicalProperties.liquid;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+thermoType
+{
+    type            heRhoThermo;
+    mixture         pureMixture;
+    transport       polynomial;
+    thermo          hPolynomial;
+    equationOfState icoPolynomial;
+    specie          specie;
+    energy          sensibleEnthalpy;
+    
+}
+
+dpdt no;
+
+mixture
+{
+    specie
+    {
+        molWeight       2.01588;
+    }
+    equationOfState
+    {
+        rhoCoeffs<8> (94.640569 -1.173778 0 0 0 0 0 0);
+    }
+    thermodynamics
+    { 
+        Hf          0;
+        CpCoeffs<8>          (9816.158 0 0 0 0 0 0 0);
+        Sf          0;
+        Tref        20.855885;
+        Href        0;
+    }
+    transport
+    {
+        muCoeffs<8>          (1.333780e-05 0 0 0 0 0 0 0);
+        kappaCoeffs<8>        (1.007772e-01 0 0 0 0 0 0 0);
+    }
+   
+}
+// ************************************************************************* //

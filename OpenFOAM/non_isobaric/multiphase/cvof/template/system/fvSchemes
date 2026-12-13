@@ -1,0 +1,22 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| VOF2D_v1                                                                   |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      fvSchemes;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// No top-level mesh; per-region fvSchemes are used.
+ddtSchemes           {}
+gradSchemes          {}
+divSchemes           {}
+laplacianSchemes     {}
+interpolationSchemes {}
+snGradSchemes        {}
+
+
+// ************************************************************************* //

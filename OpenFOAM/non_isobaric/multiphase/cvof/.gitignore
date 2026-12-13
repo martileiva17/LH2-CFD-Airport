@@ -1,0 +1,6 @@
+# runs live here but are not versioned (only their builder command is): see cvof/README.md
+cases/*
+!cases/README.md
+# geometry and series caches of the paper scripts
+paper/cache/
+__pycache__/

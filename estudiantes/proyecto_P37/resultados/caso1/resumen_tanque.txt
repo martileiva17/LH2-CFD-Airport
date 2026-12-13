@@ -1,0 +1,12 @@
+sin descarga, 600 s (t = 600.0 s, P37_c1_sin_descarga): interfase 23.550 -> 23.550 m (r = R/2)
+    líquido: T 20.0000–20.0636 K, media 20.0001 K; |U| máx 24.07 mm/s; mediana 0.633 mm/s
+    vapor:   T 20.2786–20.8552 K, media 20.8427 K; |U| máx 47.53 mm/s; mediana 2.121 mm/s
+con descarga (r = 198 mm), 600 s (t = 600.0 s, P37_c1_descarga): interfase 23.550 -> 23.410 m (r = R/2)
+    líquido: T 20.0000–20.1262 K, media 20.0002 K; |U| máx 314.07 mm/s; mediana 0.879 mm/s
+    vapor:   T 20.1492–20.5736 K, media 20.5261 K; |U| máx 156.61 mm/s; mediana 7.189 mm/s
+con descarga (r = 198 mm), 30 s (t = 30.0 s, P37_c1_descarga): interfase 23.550 -> 23.550 m (r = R/2)
+    líquido: T 20.0000–20.0423 K, media 20.0000 K; |U| máx 313.70 mm/s; mediana 0.242 mm/s
+    vapor:   T 20.7246–20.8416 K, media 20.8356 K; |U| máx 24.46 mm/s; mediana 0.250 mm/s
+con descarga 4" real, 30 s (t = 30.0 s, P37_c1_descarga_4in_v2): interfase 23.550 -> 23.550 m (r = R/2)
+    líquido: T 20.0000–20.0423 K, media 20.0000 K; |U| máx 4091.77 mm/s; mediana 0.242 mm/s
+    vapor:   T 20.7271–20.8414 K, media 20.8356 K; |U| máx 24.58 mm/s; mediana 0.248 mm/s

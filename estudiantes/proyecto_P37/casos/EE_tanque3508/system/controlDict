@@ -1,0 +1,296 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  v2212                                 |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      controlDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+DebugSwitches
+{
+    compressible::alphatWallBoilingWallFunction                 0;
+    compressible::turbulentTemperatureTwoPhaseRadCoupledMixed   0;
+}
+
+application     chtMultiRegionTwoPhaseEulerFoam;
+
+startFrom       latestTime;
+
+startTime       0;
+
+stopAt          endTime;
+
+endTime         600;
+
+deltaT          1e-6;
+
+writeControl    adjustableRunTime;
+
+writeInterval   10;
+
+purgeWrite      0;
+
+writeFormat     ascii;
+
+writePrecision  12;
+
+writeCompression off;
+
+timeFormat      general;
+
+timePrecision   6;
+
+runTimeModifiable yes;
+
+maxCo           0.5;
+
+// Maximum diffusion number
+maxDi           10;
+
+maxDeltaT       5e-3;
+
+adjustTimeStep  yes;
+
+functions
+{
+    htc
+    {
+        type            reactingEulerHtcModel;
+        libs            (fieldFunctionObjects);
+        region          cryogen; //water;
+        field           T.liquid;
+        writeControl    writeTime;
+        writeInterval   1;
+        htcModel        fixedReferenceTemperature;
+        patches         (cryogen_to_solid);
+        TRef            30.53712;
+    }
+
+    htcSurfaceFieldValue
+    {
+        type            surfaceFieldValue;
+        libs            (fieldFunctionObjects);
+        log             on;
+        enabled         true;
+
+        writeControl    writeTime;
+        writeInterval   1;
+
+        writeFields     false;
+        surfaceFormat   none;
+        writeArea       false;
+
+        region          cryogen;
+        regionType      patch;
+        name            cryogen_to_solid; // water_to_solid;
+
+        operation       areaAverage;
+
+        fields          ( reactingEulerHtcModel(T.liquid) );
+    }
+
+    flux1
+    {
+    type            flux;
+    libs            ("libfieldFunctionObjects.so");
+    field           (T.gas);
+    }
+
+    wallHeatFluxSolid
+    {
+        type            wallHeatFlux;
+        libs            ("libfieldFunctionObjects.so");
+        region          solid;
+        executeControl  timeStep;
+        writeControl    writeTime;
+    }
+
+    writeVol
+    {
+        type            writeCellVolumes;
+        libs            ("libfieldFunctionObjects.so");
+        region          cryogen;
+        writeControl    writeTime;
+    }
+
+    etaCalc
+    {
+        type            coded;
+        libs            ("libutilityFunctionObjects.so");
+        region          solid;
+        name            calcEta;
+        executeControl  timeStep;
+        writeControl    writeTime;
+
+        codeInclude
+        #{
+            #include "fvMesh.H"
+            #include "volFields.H"
+            #include "OFstream.H"
+            #include "OSspecific.H"
+        #};
+
+        codeExecute
+        #{
+            const fvMesh& meshSolid = this->mesh();
+            const objectRegistry& db = meshSolid.time();
+
+            Info<< "Executing etaCalc at time " << meshSolid.time().value() << endl;
+            if (meshSolid.foundObject<volScalarField>("wallHeatFlux"))
+            {
+                Info<< "wallHeatFlux found in database!" << endl;
+            }
+            else
+            {
+                Info<< "wallHeatFlux NOT found in database!" << endl;
+            }
+
+            if (!meshSolid.foundObject<volScalarField>("wallHeatFlux")) return true;
+            const volScalarField& whfSolid = meshSolid.lookupObject<volScalarField>("wallHeatFlux");
+
+            scalar Q_int = 0.0;
+            scalar z_gas_min = GREAT;
+            scalar z_in_min = GREAT;
+            label solidPatchID = meshSolid.boundaryMesh().findPatchID("solid_to_cryogen");
+            
+            if (solidPatchID != -1 && db.foundObject<fvMesh>("cryogen"))
+            {
+                Info<< "cryogen region found in database!" << endl;
+                const fvMesh& meshFluid = db.lookupObject<fvMesh>("cryogen");
+                label fluidPatchID = meshFluid.boundaryMesh().findPatchID("cryogen_to_solid");
+                
+                if (fluidPatchID != -1 && meshFluid.foundObject<volScalarField>("alpha.gas"))
+                {
+                    Info<< "alpha.gas found in fluid mesh database!" << endl;
+                    const volScalarField& alpha = meshFluid.lookupObject<volScalarField>("alpha.gas");
+                    const fvPatchScalarField& fluxS = whfSolid.boundaryField()[solidPatchID];
+                    const vectorField& SfS = meshSolid.Sf().boundaryField()[solidPatchID];
+                    const vectorField& CfS = meshSolid.Cf().boundaryField()[solidPatchID];
+                    const fvPatchScalarField& alphaF = alpha.boundaryField()[fluidPatchID];
+                    
+                    scalar max_alphaF = -1.0;
+                    scalar min_alphaF = 2.0;
+                    forAll(alphaF, i)
+                    {
+                        max_alphaF = max(max_alphaF, alphaF[i]);
+                        min_alphaF = min(min_alphaF, alphaF[i]);
+                    }
+                    Pout<< "Proc " << Pstream::myProcNo() << " alphaF min = " << min_alphaF << ", max = " << max_alphaF << endl;
+
+                    forAll(fluxS, i)
+                    {
+                        scalar zi = CfS[i].z();
+                        z_in_min = min(z_in_min, zi);
+
+                        if (alphaF[i] > 0.9)
+                        {
+                            Q_int += mag(fluxS[i]) * mag(SfS[i]);
+                            z_gas_min = min(z_gas_min, zi);
+                        }
+                    }
+                }
+                else
+                {
+                    Pout<< "Proc " << Pstream::myProcNo() << " alpha.gas NOT found or fluidPatchID is -1!" << endl;
+                }
+            }
+            else
+            {
+                Pout<< "Proc " << Pstream::myProcNo() << " cryogen region NOT found or solidPatchID is -1!" << endl;
+            }
+            
+            Pout<< "Proc " << Pstream::myProcNo() << " before reduce: Q_int = " << Q_int << ", z_gas_min = " << z_gas_min << ", z_in_min = " << z_in_min << endl;
+
+            reduce(Q_int, sumOp<scalar>());
+            reduce(z_gas_min, minOp<scalar>());
+            reduce(z_in_min, minOp<scalar>());
+
+            Info<< "After reduce: z_in_min = " << z_in_min << ", z_gas_min = " << z_gas_min << endl;
+
+            scalar z_out_min = GREAT;
+            const wordList extPatches({"tankWall", "bottom", "top"});
+
+            for (const word& pName : extPatches)
+            {
+                label patchID = meshSolid.boundaryMesh().findPatchID(pName);
+                if (patchID != -1)
+                {
+                    const vectorField& Cf = meshSolid.Cf().boundaryField()[patchID];
+                    forAll(Cf, i)
+                    {
+                        z_out_min = min(z_out_min, Cf[i].z());
+                    }
+                }
+            }
+            reduce(z_out_min, minOp<scalar>());
+
+            Info<< "After reduce: z_out_min = " << z_out_min << endl;
+
+            scalar z_threshold = z_gas_min - (z_in_min - z_out_min);
+            Info<< "z_threshold = " << z_threshold << endl;
+
+            scalar Q_ext = 0.0;
+
+            for (const word& pName : extPatches)
+            {
+                label patchID = meshSolid.boundaryMesh().findPatchID(pName);
+                if (patchID != -1)
+                {
+                    const fvPatchScalarField& flux = whfSolid.boundaryField()[patchID];
+                    const vectorField& Sf = meshSolid.Sf().boundaryField()[patchID];
+                    const vectorField& Cf = meshSolid.Cf().boundaryField()[patchID];
+                    forAll(flux, i)
+                    {
+                        if (Cf[i].z() >= z_threshold)
+                        {
+                            Q_ext += mag(flux[i]) * mag(Sf[i]);
+                        }
+                    }
+                }
+            }
+            reduce(Q_ext, sumOp<scalar>());
+            Info<< "After loop: Q_int = " << Q_int << ", Q_ext = " << Q_ext << endl;
+
+            scalar eta_w = (Q_ext > 1e-12) ? 1.0 - (Q_int / Q_ext) : 0.0;
+
+            if (Pstream::master())
+            {
+                fileName outputDir = meshSolid.time().path()/"postProcessing"/name();
+                fileName outputFile = outputDir/"results.dat";
+
+                if (!isDir(outputDir))
+                {
+                    mkDir(outputDir);
+                }
+
+                bool needHeader = !isFile(outputFile);
+
+                OFstream os
+                (
+                    outputFile, 
+                    IOstreamOption::ASCII, 
+                    IOstreamOption::currentVersion, 
+                    IOstreamOption::UNCOMPRESSED, 
+                    IOstreamOption::APPEND
+                );
+
+                if (needHeader)
+                {
+                    os << "# Time" << tab << "Q_ext" << tab << "Q_int" << tab << "Eta_w" << endl;
+                }
+
+                os << meshSolid.time().value() << tab << Q_ext << tab << Q_int << tab << eta_w << endl;
+            }
+        #};
+    }
+}
+
+
+// ************************************************************************* //

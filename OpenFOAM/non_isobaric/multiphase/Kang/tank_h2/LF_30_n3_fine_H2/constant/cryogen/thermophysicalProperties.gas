@@ -1,0 +1,59 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  v2212                                 |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      thermophysicalProperties.gas;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+thermoType
+{
+    type            heRhoThermo;
+    mixture         pureMixture;
+    transport       const;
+    thermo          hConst;
+    equationOfState perfectGas;
+    specie          specie;
+    energy          sensibleEnthalpy;
+}
+
+dpdt no;
+
+mixture
+{
+    specie
+    {
+        nMoles 1;
+        molWeight       2.01588;
+    }
+    equationOfState
+    {
+        pRef       882000;
+        rho        7.003099; // ideal gas: p(R_sp*Tref) = 882000/(4124.3*30.537)
+    }
+
+    thermodynamics
+    {
+        Cv          7712.62;
+        Cp          40200.4187;
+        Tref        30.53712;
+        Hf          0;
+        Href        266841.7014; // Coolprop
+    }
+    transport
+    {
+        mu          1.8417e-6; // H2 gas at 30 K 
+        Pr          1.7351; // H2 gas (nearly T-independent)
+    }
+}
+
+
+// ************************************************************************* //

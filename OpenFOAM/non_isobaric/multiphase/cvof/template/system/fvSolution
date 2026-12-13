@@ -1,0 +1,22 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| VOF2D_v1                                                                   |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      fvSolution;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Region-coupling (outer) loop for the CHT: each outer corrector re-solves
+// the fluid and then the solid, so the coupled T boundary condition
+// converges within the timestep.
+PIMPLE
+{
+    nOuterCorrectors 2;
+}
+
+
+// ************************************************************************* //

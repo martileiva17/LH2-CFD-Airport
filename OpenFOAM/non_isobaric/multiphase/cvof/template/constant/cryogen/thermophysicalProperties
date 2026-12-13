@@ -1,0 +1,48 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| VOF2D_v1  chtMultiRegionCompressibleInterFoam                              |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      thermophysicalProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Mixture-level dictionary for twoPhaseMixtureThermo.
+// phase1 = liquid, phase2 = gas.  The solver's sign convention is
+// mDot > 0 = evaporation = phase1 -> phase2, so the LIQUID MUST BE FIRST.
+
+phases          (liquid gas);
+
+pMin            10000;
+
+// Surface tension is switched OFF for this configuration.
+//
+// Bond number for the free surface:  Bo = drho g R^2 / sigma
+//                                       = 800.5*9.81*0.1005^2/0.009 = 8.9e6
+// capillary length  sqrt(sigma/(drho g)) = 1.07 mm
+//
+// so with sigma = 0.009 N/m surface tension shapes only a ~1 mm meniscus at
+// the wall of a 201 mm diameter interface and contributes nothing to the
+// self-pressurisation.  What it DOES do on this mesh is set the timestep and
+// pollute the interface:
+//
+//   Brackbill limit on the 0.15 mm band, dt < 1.6e-4 s
+//     -> 2600 s of physical time would need 1.7e7 steps
+//   measured with sigma = 0.009 and the adjustable timestep allowed past it:
+//     5.3 m/s of parasitic vapour velocity, in a tank whose real velocities
+//     are millimetres per second, sitting exactly on the interface cells
+//     whose resolved conduction sets the evaporation rate.
+//
+// Set a non-zero value to restore it; the solver enforces the Brackbill
+// timestep limit automatically (fluid/compressibleMultiRegionCourantNo.H).
+sigma
+{
+    type        constant;
+    sigma       0;
+}
+
+
+// ************************************************************************* //

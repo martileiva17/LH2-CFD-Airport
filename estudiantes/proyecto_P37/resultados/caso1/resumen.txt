@@ -1,0 +1,24 @@
+P37_c1_sin_descarga (sin descarga): t = 0.51 .. 600.01 s, 61 tiempos escritos
+P37_c1_descarga (con descarga (puerto r = 198 mm)): t = 0.50 .. 600.01 s, 61 tiempos escritos
+P37_c1_descarga_4in_v2 (con descarga, 4" real (r = 51 mm)): t = 0.50 .. 30.00 s, 31 tiempos escritos
+[p] sin descarga: p_vap 119979.5 -> 119859.9 Pa (Δp -119.6 Pa en 600 s); dp/dt (2a mitad) -0.1679 Pa/s
+[p] con descarga (puerto r = 198 mm): p_vap 119977.3 -> 112170.2 Pa (Δp -7807.1 Pa en 600 s); dp/dt (2a mitad) -12.4406 Pa/s
+      a mano adiabático: Δp(600 s) = -10341.7 Pa
+      a mano isentrópico real: Δp(600 s) = -8056.6 Pa
+      a mano isotérmico: Δp(600 s) = -6316.5 Pa
+      exponente efectivo n = ln(p/p0)/ln(Vg0/Vg) = 1.244; extrapolado: p = p_sat(20 K) = 93414 Pa a t* = 2406 s (40.1 min)
+[p] con descarga, 4" real (r = 51 mm): p_vap 119978.1 -> 119524.8 Pa (Δp -453.3 Pa en 30 s); dp/dt (2a mitad) -14.9028 Pa/s
+      a mano adiabático: Δp(30 s) = -553.6 Pa
+      a mano isentrópico real: Δp(30 s) = -427.2 Pa
+      a mano isotérmico: Δp(30 s) = -332.4 Pa
+      exponente efectivo n = ln(p/p0)/ln(Vg0/Vg) = 1.364; extrapolado: p = p_sat(20 K) = 93414 Pa a t* = 2174 s (36.2 min)
+[masa] sin descarga: líquido 224.779 -> 224.779 t; vapor 544.375 -> 544.208 kg; salió 0.0 kg (a mano 1386.0); residuo máx 0.304 kg = 1.35e-06 de la masa total -> PASS
+[masa] con descarga (puerto r = 198 mm): líquido 224.778 -> 223.392 t; vapor 544.375 -> 543.749 kg; salió 1385.9 kg (a mano 1386.1); residuo máx 0.111 kg = 8.02e-05 de la masa que salió -> PASS
+[masa] con descarga, 4" real (r = 51 mm): líquido 224.778 -> 224.709 t; vapor 544.375 -> 544.314 kg; salió 68.2 kg (a mano 68.2); residuo máx 0.0119 kg = 1.75e-04 de la masa que salió -> PASS
+[campos] sin descarga, t = 600 s: |U|máx 47.53 mm/s (fondo r,z<1 m: 0.09; interfase ±0.5 m: 26.91); T 20.0000–20.8552 K
+[campos] con descarga (puerto r = 198 mm), t = 600 s: |U|máx 314.07 mm/s (fondo r,z<1 m: 314.07; interfase ±0.5 m: 75.70); T 20.0000–20.5736 K
+[campos] con descarga, 4" real (r = 51 mm), t = 30 s: |U|máx 4091.77 mm/s (fondo r,z<1 m: 4091.77; interfase ±0.5 m: 23.13); T 20.0000–20.8414 K
+[evap] sin descarga: tasa neta -0.026 -> -0.342 g/s (media 2a mitad -0.332 g/s; − = condensa); Q acero->fluido al final 205 W; Q exterior->acero 1152 W
+[evap] con descarga (puerto r = 198 mm): tasa neta -2.577 -> -1.141 g/s (media 2a mitad -0.964 g/s; − = condensa); Q acero->fluido al final 293 W; Q exterior->acero 1152 W
+[evap] con descarga, 4" real (r = 51 mm): tasa neta -2.578 -> -1.711 g/s (media 2a mitad -1.926 g/s; − = condensa); Q acero->fluido al final 19 W; Q exterior->acero 1152 W
+[ref] para sostener 1.2 bar habría que evaporar ρ_V·Q = 50.7 g/s (22.5 kW)

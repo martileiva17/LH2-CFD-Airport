@@ -1,0 +1,145 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  v1806                                 |
+|   \\  /    A nd           | Web:      www.OpenFOAM.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      blockMeshDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// This blockMeshDict generates a wedge
+// Sourced from https://openfoamwiki.net/index.php/Main_ContribExamples/AxiSymmetric
+scale   1;
+vertices
+(
+    (0 0 0)
+    (1.215 0.00438 0)
+    (1.215 0.00438 14)
+    (0 0 14)
+    (1.215 -0.00438 0)
+    (1.215 -0.00438 14)
+);
+
+edges
+(
+);
+
+// Mesh design parameters:
+//   R      = 1.215 m  (tank radius)
+//   H      = 14 m     (tank height)
+//   t_wall = 0.021 m  (wall thickness, from topoSetDict)
+//   z_int  = 11.2 m   (liquid-vapour interface, 80% fill level)
+//
+// Radial zones (axis -> outer wall):
+//   Core            : x in [0,      1.0725]  (88.27% length, 64 cells, uniform)
+//   Near-wall fluid : x in [1.0725, 1.194]   (10%    length, 13 cells, 4:1 graded)
+//   Solid wall      : x in [1.194,  1.215]   (1.73%  length,  5 cells, uniform)
+//     -> wall cell size ~ 0.021/5 = 0.0042 m
+//
+// Axial zones (bottom -> top):
+//   Bottom wall         : z in [0,       0.021  ]  (0.15%  length,   5 cells, uniform)
+//   Near-bottom fluid   : z in [0.021,   0.1425 ]  (0.87%  length,  13 cells, 4:1 graded)
+//   Core bottom         : z in [0.1425,  11.0785]  (78.11% length, 598 cells, uniform)
+//   Near-interface (liq): z in [11.0785, 11.2   ]  (0.87%  length,  13 cells, 4:1 graded)
+//   Near-interface (vap): z in [11.2,    11.3215]  (0.87%  length,  13 cells, 4:1 graded)
+//   Core top            : z in [11.3215, 13.8575]  (18.11% length, 140 cells, uniform)
+//   Near-top fluid      : z in [13.8575, 13.979 ]  (0.87%  length,  13 cells, 4:1 graded)
+//   Top wall            : z in [13.979,  14     ]  (0.15%  length,   5 cells, uniform)
+//     -> wall cell size ~ 0.021/5 = 0.0042 m
+//
+// Total cells: 82 (radial) x 1 (angular) x 800 (axial) = 65,600
+
+blocks
+(
+     hex (0 4 1 0 3 5 2 3) (82 1 800) simpleGrading
+     (
+         // x-direction: radial (axis -> outer wall)
+         (
+             (0.88272  0.78049  1   )  // Core:            64 cells, uniform
+             (0.10000  0.15854  0.25)  // Near-wall fluid: 13 cells, 4:1 graded (fine at wall)
+             (0.01728  0.06098  1   )  // Solid wall:       5 cells, uniform
+         )
+
+         1  // Angular direction (wedge, single cell)
+
+         // z-direction: axial (bottom -> top)
+         (
+             (0.00150  0.00625  1   )  // Bottom wall:            5 cells, uniform
+             (0.00868  0.01625  4   )  // Near-bottom fluid:     13 cells, 4:1 graded (fine at wall)
+             (0.78114  0.74750  1   )  // Core bottom:          598 cells, uniform
+             (0.00868  0.01625  0.25)  // Near-interface (liq): 13 cells, 4:1 graded (fine at interface)
+             (0.00868  0.01625  4   )  // Near-interface (vap): 13 cells, 4:1 graded (fine at interface)
+             (0.18114  0.17500  1   )  // Core top:            140 cells, uniform
+             (0.00868  0.01625  0.25)  // Near-top fluid:       13 cells, 4:1 graded (fine at wall)
+             (0.00150  0.00625  1   )  // Top wall:              5 cells, uniform
+         )
+     )
+);
+
+boundary               // keyword
+    (
+       front
+     { 
+           type wedge;
+           faces  
+           (
+               (0 1 2 3)
+           );
+      }
+     back
+     { 
+           type wedge;
+           faces  
+           (
+               (0 3 5 4)
+           );
+      }
+     tankWall
+     { 
+           type wall;
+           faces  
+           (
+               (1 4 5 2)
+           );
+      }
+     bottom
+     { 
+           type wall;
+           faces  
+           (
+               (0 4 1 0)
+           );
+      }
+     
+     top
+     { 
+           type wall;
+           faces  
+           (
+               (3 5 2 3)
+           );
+      }
+     axis
+     { 
+           type empty;
+           faces  
+           (
+               (0 3 3 0)
+           );
+      }
+    );
+    
+
+
+mergePatchPairs
+(
+);
+
+// ************************************************************************* //

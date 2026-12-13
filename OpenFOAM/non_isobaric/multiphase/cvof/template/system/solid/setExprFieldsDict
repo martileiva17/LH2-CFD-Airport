@@ -1,0 +1,68 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  v1912                                 |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      setExprFieldsDict;
+}
+#include "../tankDimensions"
+
+// Steady shell temperature from the Julia model at U = 0.060 (export_init.jl).
+//
+// The previous dict applied the VAPOUR polynomial under `fieldMask z > z_int`,
+// so the entire WETTED shell kept the uniform 77.62 K of 0.orig/solid/T. The
+// wetted wall is not isothermal: it conducts the dry shell's heat down towards
+// the interface, and that flux is what drives evaporation. The steady profile is
+//     wet  78.18 K at the bottom -> 80.73 K at the contact line
+//     dry  80.73 K              -> 86.36 K at the roof
+// against which the old initialisation was 0.6 K too cold at the bottom, 3.1 K
+// at the contact line and 4.9 K near the roof.
+//
+// That deficit is 618 J on a 302 J/K shell, so at the 2.65 W net ingress the
+// tank spends ~233 s charging the wall instead of pressurising - 9% of the
+// 2600 s run, suppressing the early dP/dt and turning the pressure curve convex
+// when the measurement is concave. This is the same failure already diagnosed
+// and fixed on the Julia side; see wall_steady_profile in src/model/wall_pss.jl.
+//
+// No fieldMask: the expression is a ternary covering both sides of the contact
+// line. A 1-D axial profile is exact here - Bi = h*delta/k is 5.1e-3 wet and
+// 1.1e-4 dry, so the radial drop across the 1.5 mm shell is ~3 uK.
+
+expressions
+(
+    T
+    {
+        field       T;
+        dimensions  [0 0 0 1 0 0 0];
+        z_int $liquidHeight;
+        z_in  $zInner;
+        th_w  $thickness;
+        variables
+        (
+            "d  = pos().z() - $[(scalar)z_int]"
+            "rr = mag(vector(pos().x(),pos().y(),0))"
+            "dr = min(max(rr - 0.10065, 0.0), 0.0015)"
+        );
+        expression
+        #{
+            pos().z() > $:z_in
+          ? (87.019140 + 0.9249*rr + -298.5751*sqr(rr))
+          : (pos().z() < $:th_w
+              ? (78.184478 + -0.4804*rr + 9.5067*sqr(rr))
+              : (pos().z() > $:z_int
+            ? ((77.994216 + 136.495803*d + -596.993629*pow(d,2)) + dr*(1.486719 + -13.669264*d))
+            : (pos().z() > $:z_int - 0.005
+            ? ((77.954120 + 108.092098*d + 13803.801212*pow(d,2)) + dr*(34.123444 + 4148.490957*d))
+            : ((77.743777 + -13.743687*d + -141.855231*pow(d,2) + -482.844963*pow(d,3)) + dr*(1.652681 + -2.248150*d)))))
+        #};
+    }
+);
+
+// ************************************************************************* //

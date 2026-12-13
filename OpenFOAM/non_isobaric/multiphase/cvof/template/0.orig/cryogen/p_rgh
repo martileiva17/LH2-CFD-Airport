@@ -1,0 +1,32 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| VOF2D_v1                                                                   |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volScalarField;
+    location    "0/cryogen";
+    object      p_rgh;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+dimensions      [1 -1 -2 0 0 0 0];
+
+// Overwritten by setExprFields with the hydrostatically balanced two-level
+// field (see system/cryogen/setExprFieldsDict).
+internalField   uniform 101220.29;
+
+boundaryField
+{
+    front           { type wedge; }
+    back            { type wedge; }
+    top { type prghPressure; p uniform 100000.0; value uniform 100000.0; }
+    cryogen_to_solid
+    {
+        type            fixedFluxPressure;
+        gradient        uniform 0;
+        value           $internalField;
+    }
+}
+// ************************************************************************* //

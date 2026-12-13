@@ -1,0 +1,61 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  v2212                                 |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volScalarField;
+    object      T.liquid;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+dimensions      [ 0 0 0 1 0 0 0 ];
+
+internalField   uniform 30.53712;
+
+boundaryField
+{
+    "bottom"
+    {
+        type            zeroGradient;
+    }
+
+    "top"
+    {
+        type            zeroGradient;
+    }
+
+
+    "(front|back)"
+
+    {
+        type            wedge;
+    }
+
+    axis
+    {
+        type            empty;
+    }
+
+
+    cryogen_to_solid
+    {
+        type            compressible::turbulentTemperatureTwoPhaseRadCoupledMixed;
+        value           uniform 30.53712;
+        Tnbr            T;
+        kappaMethod     phaseSystem;
+        region          fluid;
+        // Name of the other phase in the fluid region mixing with this phase
+        otherPhase      gas;
+        qrNbr           none;
+        qr              none;
+    }
+}
+
+
+// ************************************************************************* //

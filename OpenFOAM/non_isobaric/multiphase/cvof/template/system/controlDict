@@ -1,0 +1,217 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  2506                                  |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+FoamFile
+{
+    version         2;
+    format          ascii;
+    class           dictionary;
+    object          controlDict;
+}
+
+application     chtMultiRegionCompressibleInterFoam;
+
+startFrom       latestTime;
+
+startTime       0;
+
+stopAt          endTime;
+
+endTime         5300;
+
+deltaT          1e-05;
+
+writeControl    runTime;
+
+writeInterval   100;
+
+purgeWrite      0;
+
+writeFormat     ascii;
+
+writePrecision  12;
+
+writeCompression off;
+
+timeFormat      general;
+
+timePrecision   6;
+
+runTimeModifiable yes;
+
+adjustTimeStep  yes;
+
+maxCo           0.5;
+
+maxAlphaCo      0.5;
+
+maxDi           100;
+
+maxDeltaT       0.02;
+
+functions
+{
+    mkAlphaRhoL
+    {
+        type            multiply;
+        libs            ( fieldFunctionObjects );
+        region          cryogen;
+        fields          ( alpha.liquid thermo:rho.liquid );
+        result          alphaRhoL;
+        executeControl  timeStep;
+        executeInterval 1;
+        writeControl    none;
+        log             false;
+    }
+    mkAlphaRhoG
+    {
+        type            multiply;
+        libs            ( fieldFunctionObjects );
+        region          cryogen;
+        fields          ( alpha.gas thermo:rho.gas );
+        result          alphaRhoG;
+        executeControl  timeStep;
+        executeInterval 1;
+        writeControl    none;
+        log             false;
+    }
+    mkAlphaRhoHL
+    {
+        type            multiply;
+        libs            ( fieldFunctionObjects );
+        region          cryogen;
+        fields          ( alphaRhoL h.liquid );
+        result          alphaRhoHL;
+        executeControl  timeStep;
+        executeInterval 1;
+        writeControl    none;
+        log             false;
+    }
+    mkAlphaRhoHG
+    {
+        type            multiply;
+        libs            ( fieldFunctionObjects );
+        region          cryogen;
+        fields          ( alphaRhoG h.gas );
+        result          alphaRhoHG;
+        executeControl  timeStep;
+        executeInterval 1;
+        writeControl    none;
+        log             false;
+    }
+    inventory
+    {
+        type            volFieldValue;
+        libs            ( fieldFunctionObjects );
+        region          cryogen;
+        writeControl    runTime;
+        writeInterval   0.5;
+        writeFields     false;
+        log             false;
+        operation       volIntegrate;
+        fields          ( alphaRhoL alphaRhoG alphaRhoHL alphaRhoHG alpha.liquid mDot );
+    }
+    solidInventory
+    {
+        type            volFieldValue;
+        libs            ( fieldFunctionObjects );
+        region          solid;
+        writeControl    runTime;
+        writeInterval   0.5;
+        writeFields     false;
+        log             false;
+        operation       volIntegrate;
+        fields          ( T );
+    }
+    wallFluxes
+    {
+        type            wallHeatFlux;
+        libs            ( fieldFunctionObjects );
+        region          solid;
+        patches         ( tankWall bottom top solid_to_cryogen );
+
+        // wallHeatFlux::execute() writes the per-patch .dat integrals;
+        // wallHeatFlux::write() UNCONDITIONALLY writes the volScalarField, and
+        // a field write creates a time directory. With writeControl runTime /
+        // 0.5 that produced ~800 spurious time dirs holding nothing but
+        // wallHeatFlux. There is no option to suppress the field write, so the
+        // fix is to move it onto the solution's own write times.
+        executeControl  runTime;
+        executeInterval 0.5;          // the .dat history the V&V suite integrates
+        writeControl    writeTime;    // the field only when the solution writes
+        log             true;
+    }
+    probes
+    {
+        type            probes;
+        libs            ( sampling );
+        name            probes;
+        region          cryogen;
+        writeControl    runTime;
+        writeInterval   0.1;
+        probeLocations  ( ( 0.05025 0 0.07605 ) ( 0.05025 0 0.18255 ) );
+        fixedLocations  false;
+        fields          ( p T alpha.liquid );
+    }
+
+    // ---- axial profile: the surface-layer diagnostic ----------------------
+    // The campaign's central deficit is stated as a share of Q_ext residing in
+    // the 16-29 mm layer below the interface (Seo ~100 %, models 27-33 %).
+    // Point probes cannot measure that; this samples T(z) so the layer's heat
+    // content can be integrated directly, and T_V(z) so the roof hypothesis
+    // can be checked against the Julia profile.
+    profile
+    {
+        type            sets;
+        libs            (sampling);
+        region          cryogen;
+        writeControl    runTime;
+        writeInterval   10;
+        setFormat       csv;
+        interpolationScheme cellPoint;
+        fields          ( T alpha.liquid p nut alphat );
+        sets
+        (
+            axial
+            {
+                type        uniform;
+                axis        z;
+                start       (0.05025 0 0.0016);
+                end         (0.05025 0 0.2144);
+                nPoints     1500;
+            }
+        );
+    }
+
+    // P1 (plan 12): enthalpy leaving through the vent, for the fixed-point budget.
+    // Q_vent = c_p,v * (sum(rhoPhi*T) - sum(rhoPhi)*T_s)
+    ventFlux
+    {
+        type            surfaceFieldValue;
+        libs            (fieldFunctionObjects);
+        region          cryogen;
+        writeControl    timeStep;
+        writeInterval   100;
+        log             false;
+        writeFields     false;
+        regionType      patch;
+        name            top;
+        operation       sum;
+        fields          (rhoPhi);
+    }
+    ventEnthalpy
+    {
+        $ventFlux;
+        operation       weightedSum;
+        weightField     rhoPhi;
+        fields          (T);
+    }
+}
+
+
+// ************************************************************************* //

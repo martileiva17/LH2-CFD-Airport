@@ -1,0 +1,9 @@
+caso: /home/marti/cryo-foam/OpenFOAM/non_isobaric/multiphase/cvof/cases/P37_base_corregido
+celdas de fluido: 7482; fracción de cuña 0.0011475; volumen 3508.02 m3
+tiempos escritos: 0 .. 30.008363552894451 s (31)
+masa total: 164612.50 kg; deriva máx |dm|/m = 1.99e-07 -> PASS (tol 1e-3)
+evaporación neta (+) / condensación (-): -0.0000 -> 0.0001 g/s
+p vapor: 881908.3 -> 881911.0 Pa; dp/dt (2a mitad) +0.1484 Pa/s
+Q exterior->acero al final: 180188 W; acero->fluido: 1649.21 W
+|u| máx por tiempo [m/s]: 0:0.00e+00, 0.996164:3.05e-08, 1.99786:2.69e-07, 2.99956:1.23e-06, 4.00126:3.65e-06, 5.00296:8.43e-06, 6.00466:1.66e-05, 7.00636:2.94e-05, 8.00806:4.80e-05, 8.99121:7.30e-05, 9.99291:1.07e-04, 10.9946:1.49e-04, 11.9963:1.67e-04, 12.998:4.02e-04, 13.9997:6.86e-04, 15.0014:9.50e-04, 16.0031:1.20e-03, 17.0048:1.26e-03, 18.0065:1.25e-03, 19.0082:1.23e-03, 19.9914:1.21e-03, 20.9931:1.18e-03, 21.9948:1.20e-03, 22.9965:1.32e-03, 23.9982:1.52e-03, 24.9999:1.74e-03, 26.0016:1.99e-03, 27.0033:2.32e-03, 28.005:2.76e-03, 29.0067:3.33e-03, 30.0084:4.00e-03
+T máx del fluido al final: 30.5450 K

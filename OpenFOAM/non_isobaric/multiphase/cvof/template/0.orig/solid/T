@@ -1,0 +1,167 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  2506                                  |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    arch        "LSB;label=32;scalar=64";
+    class       volScalarField;
+    location    "0/solid";
+    object      T;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+dimensions      [0 0 0 1 0 0 0];
+
+internalField   uniform 77.622481;
+
+boundaryField
+{
+    front
+    {
+        type            wedge;
+    }
+    back
+    {
+        type            wedge;
+    }
+    tankWall
+    {
+        type            codedMixed;
+        refValue        uniform 298.15;
+        refGradient     uniform 0;
+        valueFraction   uniform 0;
+        source          uniform 0;
+        value           $internalField;
+        name            tank_Wall;
+        codeInclude     #{
+            #include "fvPatch.H"
+            #include "fvMesh.H"
+            #include "heSolidThermo.H"
+            #include "solidThermo.H"
+        #};
+        code            #{
+            const fvPatch& boundaryPatch = patch();
+            const fvMesh& mesh = boundaryPatch.boundaryMesh().mesh();
+            const scalarField& deltaCoeffs = boundaryPatch.deltaCoeffs();
+
+            scalar T_air = 298.15;
+            scalar U_ext = 0.064000;   // side
+
+            const solidThermo& st = mesh.lookupObject<solidThermo>("thermophysicalProperties");
+            tmp<volScalarField> tkappa = st.kappa();
+            const volScalarField& kappaField = tkappa();
+            scalar k_wall = kappaField.internalField()[0];
+
+            this->refValue() = T_air;
+            this->refGrad() = 0.0;
+            this->valueFraction() = 1.0/(1.0 + k_wall/(U_ext*(1.0/deltaCoeffs)));
+        #};
+        codeOptions     #{
+        -I$(LIB_SRC)/meshTools/lnInclude \
+        -I$(LIB_SRC)/thermophysicalModels/basic/lnInclude \
+        -I$(FOAM_SRC)/thermophysicalModels/solidThermo/lnInclude \
+        -I$(FOAM_SRC)/transportModels/compressible/lnInclude
+        #};
+    }
+    bottom
+    {
+        type            codedMixed;
+        refValue        uniform 298.15;
+        refGradient     uniform 0;
+        valueFraction   uniform 0;
+        source          uniform 0;
+        value           $internalField;
+        name            tank_Wall_bottom;
+        codeInclude     #{
+            #include "fvPatch.H"
+            #include "fvMesh.H"
+            #include "heSolidThermo.H"
+            #include "solidThermo.H"
+        #};
+        code            #{
+            const fvPatch& boundaryPatch = patch();
+            const fvMesh& mesh = boundaryPatch.boundaryMesh().mesh();
+            const scalarField& deltaCoeffs = boundaryPatch.deltaCoeffs();
+
+            scalar T_air = 298.15;
+            scalar U_ext = 0.064000;   // bottom
+
+            const solidThermo& st = mesh.lookupObject<solidThermo>("thermophysicalProperties");
+            tmp<volScalarField> tkappa = st.kappa();
+            const volScalarField& kappaField = tkappa();
+            scalar k_wall = kappaField.internalField()[0];
+
+            this->refValue() = T_air;
+            this->refGrad() = 0.0;
+            this->valueFraction() = 1.0/(1.0 + k_wall/(U_ext*(1.0/deltaCoeffs)));
+        #};
+        codeOptions     #{
+        -I$(LIB_SRC)/meshTools/lnInclude \
+        -I$(LIB_SRC)/thermophysicalModels/basic/lnInclude \
+        -I$(FOAM_SRC)/thermophysicalModels/solidThermo/lnInclude \
+        -I$(FOAM_SRC)/transportModels/compressible/lnInclude
+        #};
+    }
+    top
+    {
+        type            codedMixed;
+        refValue        uniform 298.15;
+        refGradient     uniform 0;
+        valueFraction   uniform 0;
+        source          uniform 0;
+        value           $internalField;
+        name            tank_Wall_roof;
+        codeInclude     #{
+            #include "fvPatch.H"
+            #include "fvMesh.H"
+            #include "heSolidThermo.H"
+            #include "solidThermo.H"
+        #};
+        code            #{
+            const fvPatch& boundaryPatch = patch();
+            const fvMesh& mesh = boundaryPatch.boundaryMesh().mesh();
+            const scalarField& deltaCoeffs = boundaryPatch.deltaCoeffs();
+
+            scalar T_air = 298.15;
+            scalar U_ext = 0.064000;   // roof
+                                     // own U: it is plausibly less well
+                                     // insulated than the rest of the tank
+
+            const solidThermo& st = mesh.lookupObject<solidThermo>("thermophysicalProperties");
+            tmp<volScalarField> tkappa = st.kappa();
+            const volScalarField& kappaField = tkappa();
+            scalar k_wall = kappaField.internalField()[0];
+
+            this->refValue() = T_air;
+            this->refGrad() = 0.0;
+            this->valueFraction() = 1.0/(1.0 + k_wall/(U_ext*(1.0/deltaCoeffs)));
+        #};
+        codeOptions     #{
+        -I$(LIB_SRC)/meshTools/lnInclude \
+        -I$(LIB_SRC)/thermophysicalModels/basic/lnInclude \
+        -I$(FOAM_SRC)/thermophysicalModels/solidThermo/lnInclude \
+        -I$(FOAM_SRC)/transportModels/compressible/lnInclude
+        #};
+    }
+    solid_to_cryogen
+    {
+        // VOF has ONE mixture temperature, so the neighbour field is plain T
+        // and the standard two-region coupled condition is sufficient: no
+        // per-phase variant and no otherPhase entry is needed.
+        type            compressible::turbulentTemperatureRadCoupledMixed;
+        Tnbr            T;
+        kappaMethod     solidThermo;
+        qrNbr           none;
+        qr              none;
+        value           $internalField;
+    }
+}
+
+
+// ************************************************************************* //

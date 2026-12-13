@@ -1,0 +1,29 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| VOF2D_v1                                                                   |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volScalarField;
+    location    "0/cryogen";
+    object      p;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+dimensions      [1 -1 -2 0 0 0 0];
+
+internalField   uniform 100002.57;
+
+boundaryField
+{
+    front           { type wedge; }
+    back            { type wedge; }
+    top { type calculated; value uniform 100000.0; }
+    cryogen_to_solid
+    {
+        type            calculated;
+        value           $internalField;
+    }
+}
+// ************************************************************************* //

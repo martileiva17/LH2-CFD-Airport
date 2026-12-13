@@ -1,0 +1,99 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| VOF2D_v1                                                                   |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      fvSchemes;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Second order throughout.  There is no Gauss upwind on T or on U anywhere
+// in this file; the only upwind in the solver is inside the MULES limiter's
+// own bounded predictor, which is a limiter, not a discretisation choice.
+
+ddtSchemes
+{
+    // Euler in time.  The SPATIAL discretisation is fully second order: there
+    // is NO Gauss upwind on U or on the energy variable anywhere below, which
+    // is the setting that matters for the buoyant wall plume (numerical
+    // viscosity |u|dx/2 on this mesh is 51-205x molecular, so upwind on U
+    // would weaken the plume and upwind on T would diffuse away the
+    // temperature excess that IS its buoyancy).
+    //
+    // Second-order TIME was tested and is deliberately not the default.
+    // alphaEqn.H accepts only Euler or CrankNicolson; with
+    //
+    //     default            CrankNicolson 0.9;
+    //     "ddt\(alpha.*\)"   Euler;
+    //
+    // the case runs and stays bounded, but measured against an otherwise
+    // identical Euler control at t = 2 s:
+    //     Euler            dt 1.5e-3 s   mass drift  8.3e-4 g/min
+    //     CrankNicolson    dt 3.3e-3 s   mass drift  1.0e-1 g/min   (124x)
+    // and CrankNicolson also let min(T) drift to 78.02 K, i.e. the interface
+    // cells came off Tsat(p) -- the off-centred ddt does not sit well with
+    // the stiff implicit interfacial sink.  Re-test on the developed,
+    // stratified flow (t > few hundred s) before adopting it.
+    default         Euler;
+}
+
+gradSchemes
+{
+    default         Gauss linear;
+}
+
+divSchemes
+{
+    default         none;
+
+    // Momentum: second-order limited linear, componentwise limiter
+    div(rhoPhi,U)                   Gauss limitedLinearV 1;
+
+    // Energy: second-order limited linear on the mixture temperature
+    div(rhoCpPhi,T)                 Gauss limitedLinear 1;
+
+    // Interface capturing
+    div(phi,alpha)                  Gauss vanLeer;
+    div(phirb,alpha)                Gauss linear;
+
+    // Pressure work  U.grad(p)
+    div(phi,p)                      Gauss linear;
+    // kOmegaSST transport.  `default none` means every div term must be named,
+    // and the mixture turbulence model is built on rhoPhi in this solver, so a
+    // regex covers phi / rhoPhi / alphaRhoPhi without having to guess which.
+    "div\(.*,(k|omega)\)"          Gauss limitedLinear 1;
+
+    // Viscous stress
+    "div\(\(\(rho\*nuEff\)\*dev2\(T\(grad\(U\)\)\)\)\)"   Gauss linear;
+    "div\(\(\(.*\)\*dev2\(T\(grad\(U\)\)\)\)\)"           Gauss linear;
+}
+
+laplacianSchemes
+{
+    default         Gauss linear corrected;
+}
+
+interpolationSchemes
+{
+    default         linear;
+}
+
+snGradSchemes
+{
+    default         corrected;
+}
+
+
+// ************************************************************************* //
+
+// kOmegaSST needs the distance to the nearest wall for its F1/F2 blending
+// functions.  Without this entry the model aborts at construction with
+// "Entry 'method' not found in dictionary stream/wallDist".
+wallDist
+{
+    method          meshWave;
+    nRequired       false;
+}

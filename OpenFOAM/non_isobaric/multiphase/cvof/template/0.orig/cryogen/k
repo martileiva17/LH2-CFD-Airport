@@ -1,0 +1,12 @@
+FoamFile { version 2.0; format ascii; class volScalarField; object k; }
+dimensions      [0 2 -2 0 0 0 0];
+// seeded well below molecular so turbulence is GENERATED, not imposed:
+// nut0 = k/omega = 1e-9 m2/s against nu = 1.99e-7 m2/s
+internalField   uniform 1e-09;
+boundaryField
+{
+    front { type wedge; }
+    back  { type wedge; }
+    top { type inletOutlet; inletValue $internalField; value $internalField; }
+    cryogen_to_solid { type kLowReWallFunction; value $internalField; }
+}

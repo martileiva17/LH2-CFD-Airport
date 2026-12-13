@@ -1,0 +1,69 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| VOF2D_v1                                                                   |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      setExprFieldsDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+#include "../tankDimensions"
+
+// Same initial state as mass_conservation/MC2D_v2, collapsed onto the single
+// VOF mixture temperature.
+//
+//  * T in the ullage: the Julia isobaric steady profile at U = 0.060, anchored
+//    at 77.6266 K = Tsat(100053 Pa) under THIS case's Antoine coefficients, so
+//    the interface cell starts exactly saturated.  Liquid isothermal at the
+//    same value.
+//  * p_rgh hydrostatically balanced: p_rgh = p - rho*gh with the LOCAL rho, so
+//    a single constant would imply a (rho_L - rho_V) g z_int = 1183 Pa jump in
+//    p across the interface.  Constant within each phase, different constants.
+//        liquid  100053 + 804.886*9.81*0.1506 = 101242.13
+//        vapour  100053 +   4.343*9.81*0.1506 = 100059.42
+//  * p set to match, since it is read for the initial density.
+
+expressions
+(
+    T
+    {
+        field       T;
+        dimensions  [0 0 0 1 0 0 0];
+        z_int $liquidHeight;
+        variables ( "d = pos().z() - $[(scalar)z_int]" );
+        expression
+        #{
+            pos().z() > $:z_int
+          ? (77.622481 + 14.3530*d + 2711.5635*sqr(d) + -13680.5049*pow(d,3))
+          : 77.622481
+        #};
+    }
+
+    p_rgh
+    {
+        field       p_rgh;
+        dimensions  [1 -1 -2 0 0 0 0];
+        z_int $liquidHeight;
+        expression  #{ pos().z() > $:z_int ? 100009.14 : 101220.29 #};
+    }
+
+    p
+    {
+        field       p;
+        dimensions  [1 -1 -2 0 0 0 0];
+        z_int $liquidHeight;
+        variables ( "d = pos().z() - $[(scalar)z_int]" );
+        expression
+        #{
+            pos().z() > $:z_int
+          ? (100002.57 - 4.3426*9.81*d)
+          : (100002.57 - 804.8860*9.81*d)
+        #};
+    }
+);
+
+
+// ************************************************************************* //

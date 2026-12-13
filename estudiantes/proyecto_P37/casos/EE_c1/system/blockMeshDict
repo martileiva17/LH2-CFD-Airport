@@ -1,0 +1,115 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  v1806                                 |
+|   \\  /    A nd           | Web:      www.OpenFOAM.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      blockMeshDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+scale   1;
+vertices
+(
+    (0 0 0)
+    (6.547567 0.023604 0)
+    (6.547567 0.023604 26.166266)
+    (0 0 26.166266)
+    (6.547567 -0.023604 0)
+    (6.547567 -0.023604 26.166266)
+);
+
+edges
+(
+);
+
+blocks
+(
+     hex (0 4 1 0 3 5 2 3) (44 1 176) simpleGrading
+     (
+         // x: radial (eje -> pared)
+         (
+             (0.84600152  0.63636364  1) // núcleo uniforme (~200 mm): 28 celdas, 5539.3 mm
+             (0.15216573  0.34090909  0.05) // graduado hacia la pared (200 -> 10 mm): 15 celdas, 996.3 mm
+             (0.00183274  0.02272727  1) // pared lateral (1 celda(s) de 12 mm): 1 celdas, 12.0 mm
+         )
+
+         1  // cuña, una celda
+
+         // z: axial (fondo -> techo)
+         (
+             (0.00045861  0.00568182  1) // pared del fondo (1 celda(s) de 12 mm): 1 celdas, 12.0 mm
+             (0.05016165  0.11363636  20) // líquido sobre el piso (10 -> 200 mm): 20 celdas, 1312.5 mm
+             (0.80609345  0.59659091  1) // líquido uniforme (~200 mm): 105 celdas, 21092.5 mm
+             (0.03718684  0.06818182  0.1) // líquido bajo la interfase (200 -> 20 mm): 12 celdas, 973.0 mm
+             (0.01146514  0.08522727  1) // banda de la interfase (15 celdas de 20 mm, centrada en z_int): 15 celdas, 300.0 mm
+             (0.04910509  0.09090909  10) // vapor sobre la interfase (20 -> 200 mm): 16 celdas, 1284.9 mm
+             (0.04507062  0.03409091  1) // vapor uniforme (~200 mm): 6 celdas, 1179.3 mm
+             (0.00045861  0.00568182  1) // pared del techo (1 celda(s) de 12 mm): 1 celdas, 12.0 mm
+         )
+     )
+);
+
+boundary               // keyword
+(
+   front
+   { 
+       type wedge;
+       faces  
+       (
+           (0 1 2 3)
+       );
+   }
+   back
+   { 
+       type wedge;
+       faces  
+       (
+           (0 3 5 4)
+       );
+   }
+   tankWall
+   { 
+       type wall;
+       faces  
+       (
+           (1 4 5 2)
+       );
+   }
+   bottom
+   { 
+       type wall;
+       faces  
+       (
+           (0 4 1 0)
+       );
+   }
+   top
+   { 
+       type wall;
+       faces  
+       (
+           (3 5 2 3)
+       );
+   }
+   axis
+   { 
+       type empty;
+       faces  
+       (
+           (0 3 3 0)
+       );
+   }
+);
+
+mergePatchPairs
+(
+);
+
+// ************************************************************************* //

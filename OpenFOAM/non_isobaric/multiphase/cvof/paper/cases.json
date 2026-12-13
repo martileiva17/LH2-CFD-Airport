@@ -1,0 +1,24 @@
+{
+  "_doc": "Registry of the cases behind every paper figure. Paths are absolute or relative to this file. A case whose path does not exist (or has no written times) is drawn as 'data pending'. Edit paths here, never in the scripts. model: vof | ee. t0: time origin of the sealed (non-isobaric) period, null = 0. antoine: ln p[Pa] = A + B/(T[K] + C), the case's saturation curve.",
+  "paper_repo": "~/interface-H2-paper",
+  "tanks": {
+    "H2_LF95": {"label": "LH$_2$, LF 0.95", "fluid": "H2", "R": 1.194, "H": 13.958, "wall": 0.021, "z_floor": 0.021, "z_int": 13.3, "antoine": [19.67131, -228.86545, 7.726]},
+    "H2_LF30": {"label": "LH$_2$, LF 0.30", "fluid": "H2", "R": 1.194, "H": 13.958, "wall": 0.021, "z_floor": 0.021, "z_int": 4.2, "antoine": [19.67131, -228.86545, 7.726]},
+    "N2_K80":  {"label": "LN$_2$ (Kang), LF 0.80", "fluid": "N2", "R": 0.065, "H": 0.7898, "wall": 0.0051, "z_floor": 0.0051, "z_int": 0.64, "antoine": [20.11584389, -609.381447, -6.788], "_src": "Kang/testeo_U/LF_80_n3_9 (E-E)"},
+    "AYD":     {"label": "LH$_2$ sphere (Aydelott 1967)", "fluid": "H2", "R": 0.1143, "H": 0.2286, "wall": "TO-FILL", "z_floor": 0.0, "z_int": "TO-FILL", "antoine": [19.67131, -228.86545, 7.726]}
+  },
+  "cases": {
+    "H2_LF95_VoF":  {"tank": "H2_LF95", "model": "vof", "path": "../cases/smoke_H2_LF95_s025", "t0": null, "note": "SMOKE TEST (mesh 0.25) - replace by the production VoF case"},
+    "H2_LF95_EE":   {"tank": "H2_LF95", "model": "ee",  "path": "TO-FILL: E-E LF 0.95 results (Antonia)", "t0": null},
+    "H2_LF30_VoF":  {"tank": "H2_LF30", "model": "vof", "path": "TO-FILL", "t0": null},
+    "H2_LF30_EE":   {"tank": "H2_LF30", "model": "ee",  "path": "TO-FILL", "t0": null},
+    "N2_K80_VoF":   {"tank": "N2_K80",  "model": "vof", "path": "TO-FILL", "t0": null},
+    "N2_K80_EE":    {"tank": "N2_K80",  "model": "ee",  "path": "TO-FILL", "t0": null},
+    "H2_LF95_VoF_vent": {"tank": "H2_LF95", "model": "vof", "path": "TO-FILL: vented (isobaric) pseudo-steady leg", "t0": null}
+  },
+  "aydelott": {
+    "_doc": "One entry per chosen test: experimental CSV (verification/Aydelott_1967_<test>.csv, columns t_s,p_Pa) and the model case(s); grid: coarse/medium/fine case paths for SM2.",
+    "tests": {}
+  },
+  "times": {"_doc": "write times [s after t0] used for profile and field figures", "profiles": [0, 60, 300, 600], "fields": 600}
+}

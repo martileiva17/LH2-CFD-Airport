@@ -1,0 +1,53 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  v2212                                 |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volScalarField;
+    object      T.gas;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+dimensions          [ 0 0 0 1 0 0 0 ];
+
+internalField       uniform  30.53712;
+
+boundaryField
+{
+    "bottom"
+    {
+        type            zeroGradient;
+    }
+
+    "top"
+    {
+        type            zeroGradient;
+    }
+
+    cryogen_to_solid
+    {
+        type            copiedFixedValue;
+        sourceFieldName T.liquid;
+        // value           uniform 298.15;
+        value           uniform 30.53712;
+    }
+
+    "(front|back)"
+    {
+        type            wedge;
+    }
+
+    axis
+    {
+        type            empty;
+    }
+}
+
+
+// ************************************************************************* //

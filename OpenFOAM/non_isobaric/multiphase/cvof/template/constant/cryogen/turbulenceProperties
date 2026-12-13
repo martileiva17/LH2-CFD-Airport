@@ -1,0 +1,24 @@
+FoamFile { version 2.0; format ascii; class dictionary;
+           location "constant/cryogen"; object turbulenceProperties; }
+// ---------------------------------------------------------------------------
+// Low-Re kOmegaSST on the wall-refined mesh (y+ = 0.92 at the first cell
+// centre, 8 cells inside the 1.89 mm boundary layer).
+//
+// Ra_H in the liquid is 2.2e9 - 1.1e10, above the ~1e9 transition, so the
+// wall plume is genuinely turbulent and a laminar 2-D run cannot deliver the
+// right wall heat transfer.  This is the model half of that test; TURB_M1 is
+// the same mesh run laminar, so mesh and model are separated.
+//
+// KNOWN LIMITATION, not yet addressed here: kOmegaSST carries NO buoyancy
+// production.  Its k source is shear-only, so in a natural-convection layer
+// where buoyancy is the primary generator it under-produces k at the wall and
+// fails to damp k in the stably stratified interface layer.  A buoyancy term
+// is the next rung (see turb/README.md).
+// ---------------------------------------------------------------------------
+simulationType  RAS;
+RAS
+{
+    RASModel        kOmegaSST;
+    turbulence      on;
+    printCoeffs     on;
+}

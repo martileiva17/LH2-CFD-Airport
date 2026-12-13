@@ -1,0 +1,147 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  v2212                                 |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volScalarField;
+    object      T;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+dimensions      [ 0 0 0 1 0 0 0 ];
+
+//internalField   uniform 298.15;
+internalField   uniform 30.53712;
+
+boundaryField
+{
+    ".*"
+    {
+        type            zeroGradient;
+    }
+
+    solid_to_cryogen
+    {
+        type            compressible::turbulentTemperatureTwoPhaseRadCoupledMixed;
+        // value           uniform 298.15;
+        value           uniform 30.53712;
+        Tnbr            T.liquid;
+        kappaMethod     solidThermo;
+        region          solid;
+
+        // Name of the other phase in the flid region mixing with 'liquid' phase
+        otherPhase      gas;
+        qrNbr           none;
+        qr              none;
+    }
+
+    "(front|back)"
+    {
+        type            wedge;
+    }
+
+    axis
+    {
+        type            empty;
+    }
+
+    "(tankWall|top)"
+    {
+        type            codedMixed;
+        refValue        uniform 298.15;
+        refGradient     uniform 0;
+        valueFraction   uniform 0;
+        value           uniform 30.53712;
+        name            tank_Wall;
+
+        codeInclude
+        #{
+            #include "fvPatch.H"
+            #include "fvMesh.H"
+            #include "heSolidThermo.H"
+            #include "solidThermo.H"
+        #};   
+        
+        
+        codeOptions
+        #{
+        -I$(LIB_SRC)/meshTools/lnInclude \
+        -I$(LIB_SRC)/thermophysicalModels/basic/lnInclude \
+        -I$(FOAM_SRC)/thermophysicalModels/solidThermo/lnInclude \
+        -I$(FOAM_SRC)/transportModels/compressible/lnInclude
+        #};
+
+        code
+        #{
+            const fvPatch& boundaryPatch = patch();
+            const fvMesh& mesh = boundaryPatch.boundaryMesh().mesh();
+            const scalarField& deltaCoeffs = boundaryPatch.deltaCoeffs();
+
+            scalar T_air = 298.15;
+            scalar U_ext = 0.22;
+
+            const solidThermo& st = mesh.lookupObject<solidThermo>("thermophysicalProperties");
+            tmp<volScalarField> tkappa = st.kappa();
+            const volScalarField& kappaField = tkappa();
+            scalar k_wall = kappaField.internalField()[0];
+
+            this->refValue() = T_air;
+            this->refGrad() = 0.0;
+            this->valueFraction() = 1.0/(1.0 + k_wall/(U_ext*(1.0/deltaCoeffs)));
+        #};
+    }
+
+        bottom
+    {
+        type            codedMixed;
+        refValue        uniform 298.15;
+        refGradient     uniform 0;
+        valueFraction   uniform 0;
+        value           uniform 30.53712;
+        name            tank_Bottom;
+
+        codeInclude
+        #{
+            #include "fvPatch.H"
+            #include "fvMesh.H"
+            #include "heSolidThermo.H"
+            #include "solidThermo.H"
+        #};   
+        
+        
+        codeOptions
+        #{
+        -I$(LIB_SRC)/meshTools/lnInclude \
+        -I$(LIB_SRC)/thermophysicalModels/basic/lnInclude \
+        -I$(FOAM_SRC)/thermophysicalModels/solidThermo/lnInclude \
+        -I$(FOAM_SRC)/transportModels/compressible/lnInclude
+        #};
+
+        code
+        #{
+            const fvPatch& boundaryPatch = patch();
+            const fvMesh& mesh = boundaryPatch.boundaryMesh().mesh();
+            const scalarField& deltaCoeffs = boundaryPatch.deltaCoeffs();
+
+            scalar T_air = 298.15;
+            scalar U_ext = 2.71;
+
+            const solidThermo& st = mesh.lookupObject<solidThermo>("thermophysicalProperties");
+            tmp<volScalarField> tkappa = st.kappa();
+            const volScalarField& kappaField = tkappa();
+            scalar k_wall = kappaField.internalField()[0];
+
+            this->refValue() = T_air;
+            this->refGrad() = 0.0;
+            this->valueFraction() = 1.0/(1.0 + k_wall/(U_ext*(1.0/deltaCoeffs)));
+        #};
+    }
+}
+    
+// ************************************************************************* //

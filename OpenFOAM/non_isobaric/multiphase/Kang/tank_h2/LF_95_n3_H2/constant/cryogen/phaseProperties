@@ -1,0 +1,240 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  v2212                                 |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      phaseProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+type    thermalPhaseChangeTwoPhaseSystem;
+
+phases (gas liquid);
+
+// phase change in the bulk of the fluid
+phaseChange on;
+
+gas
+{
+    type            purePhaseModel;
+    diameterModel   constant;
+    constantCoeffs
+    {
+        d               0.000148;
+    }
+    Sct              0.9;
+
+    residualAlpha   1e-6;
+}
+
+liquid
+{
+    type            purePhaseModel;
+    diameterModel   constant;
+    constantCoeffs
+    {
+        d               0.000148;
+    }
+    Sct              0.9;
+
+    residualAlpha   1e-6;
+}
+
+blending
+{
+    default
+    {
+        type            linear;
+        continuousPhase liquid;
+        minFullyContinuousAlpha.gas 0.99;
+        minPartlyContinuousAlpha.gas 0.01;
+        minFullyContinuousAlpha.liquid 0.99;
+        minPartlyContinuousAlpha.liquid 0.01;
+    }
+
+    heatTransfer
+    {
+        type            linear;
+        continuousPhase liquid;
+        minFullyContinuousAlpha.gas 0.99;
+        minPartlyContinuousAlpha.gas 0.01;
+        minFullyContinuousAlpha.liquid 0.99;
+        minPartlyContinuousAlpha.liquid 0.01;
+    }
+
+    massTransfer
+    {
+        type            linear;
+        continuousPhase liquid;
+        minFullyContinuousAlpha.gas 0.99;
+        minPartlyContinuousAlpha.gas 0.01;
+        minFullyContinuousAlpha.liquid 0.99;
+        minPartlyContinuousAlpha.liquid 0.01;
+    }
+}
+
+surfaceTension
+(
+    (gas and liquid)
+    {
+        type            constant;
+        sigma           0.009;
+    }
+);
+
+saturationModel
+{
+    type Antoine; 
+    A  19.67131;
+    B  -228.86545;
+    C  7.726;
+
+    /* Edejer and Thodos, 1967,
+    https://webbook.nist.gov/cgi/cbook.cgi?Name=nitrogen&Units=SI&cTG=on&cTC=on&cTP=on#ref-10
+
+    A,B,C were transformed to natural logarithm base.
+
+    Edejer, Merardo P.; Thodos, George, Vapor pressures of liquid nitrogen
+    between the triple and critical points,
+    J. Chem. Eng. Data, 1967, 12, 2, 206-209, https://doi.org/10.1021/je60033a014.
+    */
+};
+
+aspectRatio
+(
+    (gas in liquid)
+    {
+        type            constant;
+        E0              1.0;
+    }
+
+    (liquid in gas)
+    {
+        type            constant;
+        E0              1.0;
+    }
+);
+
+drag
+(
+    (gas in liquid)
+    {
+        type            SchillerNaumann;
+        residualRe      1e-4;
+        swarmCorrection
+        {
+            type        none;
+        }
+    }
+
+    (liquid in gas)
+    {
+        type            SchillerNaumann;
+        residualRe      1e-4;
+        swarmCorrection
+        {
+            type        none;
+        }
+    }
+);
+
+virtualMass
+(
+    (gas in liquid)
+    {
+        type            constantCoefficient;
+        Cvm             0.5;
+    }
+
+    (liquid in gas)
+    {
+        type            constantCoefficient;
+        Cvm             0.5;
+    }
+);
+
+interfaceComposition
+();
+
+heatTransfer.gas
+(
+    (gas in liquid)
+    {
+        type spherical;
+        residualAlpha 1e-6;
+    }
+
+    (liquid in gas)
+    {
+        type RanzMarshall; //Wolfert;
+        residualAlpha 1e-6;
+    }
+
+);
+
+heatTransfer.liquid
+(
+    (gas in liquid)
+    {
+        type RanzMarshall; //Wolfert;
+        residualAlpha 1e-6;
+    }
+
+    (liquid in gas)
+    {
+        type spherical;
+        residualAlpha 1e-6;
+    }
+);
+
+massTransfer.gas
+();
+
+massTransfer.liquid
+();
+
+lift
+();
+
+wallLubrication
+(
+    (gas in liquid)
+    {
+        type            Antal;
+        Cw1             -0.0064;
+        Cw2             0.016;
+        Cwc             10.0;
+        Cwd             6.8;
+        p               1.7;
+    }
+);
+
+turbulentDispersion
+(
+    (gas in liquid)
+    {
+        type                Burns;
+        sigma               0.7;
+        Ctd                 1.0;
+        residualAlpha       1e-8;
+    }
+);
+
+phaseTransfer
+(    
+);
+
+
+// Minimum allowable pressure
+pMin            10000;
+
+
+
+// ************************************************************************* //

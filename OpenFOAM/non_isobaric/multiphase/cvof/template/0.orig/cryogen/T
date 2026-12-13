@@ -1,0 +1,39 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| VOF2D_v1                                                                   |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volScalarField;
+    location    "0/cryogen";
+    object      T;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+dimensions      [0 0 0 1 0 0 0];
+
+// Tsat(100053 Pa) under the case's OWN Antoine coefficients.
+// setExprFields then lays the ullage profile on top.
+internalField   uniform 77.622481;
+
+boundaryField
+{
+    front           { type wedge; }
+    back            { type wedge; }
+    top { type inletOutlet; inletValue uniform 85.343885; value uniform 85.343885; }
+    cryogen_to_solid
+    {
+        // Standard two-region coupled condition.  kappaMethod fluidThermo
+        // resolves to the registered compressible::turbulenceModel and
+        // therefore returns the mixture kappaEff -- exactly the coefficient
+        // of the laplacian in the solver's temperature equation.
+        type            compressible::turbulentTemperatureRadCoupledMixed;
+        Tnbr            T;
+        kappaMethod     fluidThermo;
+        qrNbr           none;
+        qr              none;
+        value           $internalField;
+    }
+}
+// ************************************************************************* //

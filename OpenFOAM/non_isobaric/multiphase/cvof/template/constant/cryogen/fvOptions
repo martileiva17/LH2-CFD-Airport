@@ -1,0 +1,27 @@
+FoamFile { version 2.0; format ascii; class dictionary;
+           location "constant/cryogen"; object fvOptions; }
+// ---------------------------------------------------------------------------
+// Buoyancy-modified k-omega SST.  Stock kOmegaSST has NO buoyancy term: its k
+// production is shear-only, so in the stably stratified layer below the
+// interface -- where 88-95 % of the over-produced alphat was measured -- there
+// is nothing to oppose shear production and nut ran to 200-1700x molecular.
+//
+// buoyancyTurbSource adds, for the compressible path (k equation only):
+//     Gb/k = (nut/Prt) (grad(rho) . g) / k      [DTR Eq. 21]
+//     eqn -= fvm::Sp(Gb/k, k)
+// Warm-on-top gives grad(rho).g > 0, hence DESTRUCTION of k -- the missing
+// sink.  The same term also damps the spurious k at the VOF interface, which
+// is what Devolder et al. (2017) devised it for.
+//
+// Only the k equation is touched on the compressible path; omega is left
+// alone (addSup(alpha,rho,...) returns after fieldi==1).  That is the
+// conservative choice -- see README for the C3-omega extension.
+// ---------------------------------------------------------------------------
+buoyancyTurbSource1
+{
+    type            buoyancyTurbSource;
+    selectionMode   all;      // mandatory, inherited from cellSetOption
+    rho             rho;
+    alphat          alphat;
+    T               T;
+}

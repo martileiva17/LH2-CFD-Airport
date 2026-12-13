@@ -1,0 +1,113 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| VOF2D_v1                                                                   |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      fvSolution;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+solvers
+{
+    "alpha.liquid.*"
+    {
+        nAlphaCorr      2;
+        nAlphaSubCycles 1;
+        cAlpha          1;
+
+        MULESCorr       yes;
+        nLimiterIter    5;
+
+        solver          smoothSolver;
+        smoother        symGaussSeidel;
+        tolerance       1e-9;
+        relTol          0;
+    }
+
+    // -----------------------------------------------------------------
+    // p_rgh MUST be solved to a tight ABSOLUTE tolerance with relTol 0 on
+    // EVERY corrector, not just the final one.  This is the single setting
+    // that decides whether the sealed tank conserves mass.
+    //
+    // Why: the alpha1 source delivered to MULES is  dgdt + alpha1*div(phi),
+    // which equals -(a1/rho1)Drho1/Dt + alpha1*r, where r is the residual
+    // field left in the p_rgh equation.  The dilatation being resolved here
+    // is (1/rho)Drho/Dt ~ 2e-5 1/s, about five orders of magnitude below the
+    // scale div(phi) starts at on these cells, so any residual worth
+    // mentioning swamps it and the liquid loses mass.
+    //
+    // Measured on this case (2-D wedge, phase change off, fixed dt = 1e-3 s,
+    // full-tank rates):
+    //     relTol 0.001, tolerance 1e-8 :  -47      g/min
+    //     relTol 0,     tolerance 1e-9 :  -0.063   g/min
+    //     relTol 0,     tolerance 1e-11:  < 4e-5   g/min   <-- this setting
+    // for about 2x the cost of the loose solve.
+    //
+    // 1e-11 is the practical floor for this GAMG setup: asking for 1e-13 makes
+    // every solve run out at maxIter 200 while stalling at ~1.1e-12, i.e. 4x
+    // the cost for no extra accuracy.  If the residual mass drift ever has to
+    // come down further, change the SOLVER (PCG preconditioned by GAMG
+    // converges past this floor) rather than the tolerance number.
+    // -----------------------------------------------------------------
+    "p_rgh.*"
+    {
+        solver          GAMG;
+        tolerance       1e-11;
+        relTol          0;
+        smoother        DICGaussSeidel;
+        nPreSweeps      1;
+        nPostSweeps     2;
+        maxIter         200;
+    }
+
+    // Hardt-Wondra source-spreading Helmholtz solve
+    "mDotSmear.*"
+    {
+        solver          PBiCGStab;
+        preconditioner  DIC;
+        tolerance       1e-12;
+        relTol          0;
+    }
+
+    "(U|T).*"
+    {
+        solver          PBiCGStab;
+        preconditioner  DILU;
+        tolerance       1e-10;
+        relTol          0;
+    }
+
+    // kOmegaSST transport equations.  The regex must cover the *Final variants
+    // as well: with turbOnFinalIterOnly the last outer iteration solves
+    // kFinal/omegaFinal, and without this the run aborts at the first
+    // timestep with "Entry 'omegaFinal' not found".
+    "(k|omega).*"
+    {
+        solver          PBiCGStab;
+        preconditioner  DILU;
+        tolerance       1e-10;
+        relTol          0;
+    }
+}
+
+PIMPLE
+{
+    momentumPredictor   yes;
+    nCorrectors         4;
+    nNonOrthogonalCorrectors 1;
+    turbOnFinalIterOnly yes;
+}
+
+relaxationFactors
+{
+    equations
+    {
+        ".*"    1;
+    }
+}
+
+
+// ************************************************************************* //
