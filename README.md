@@ -3,6 +3,9 @@ estudiantes/
   proyecto_P37/
     README.md, modelo.md, SVG, PNG  (movidos desde la raíz; el historial se conserva)
     casos/ datos/ figuras/ ia/ resultados/ scripts/   (nuevos)
+
+
+    
 OpenFOAM/
   solvers/chtMultiRegionCompressibleInterFoam/
   non_isobaric/multiphase/cvof/     (conversor, template, tools, paper)
