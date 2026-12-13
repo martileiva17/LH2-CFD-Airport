@@ -1,3 +1,11 @@
+No me manejo mucho en GitHub y acabo de crear el repositorio porque había subido un link al branch leiva del repositorio del profesor pensando que eso era a lo que se referían. Por esto se ve como que modifique algo hace poco pero no fue así. Puede comprobarse viendo mi branch en el repositorio privado del profesor. 
+
+
+
+
+Estructura: 
+
+
 estudiantes/
   LEIVA_P37.md                      (movido desde la raíz)
   proyecto_P37/
